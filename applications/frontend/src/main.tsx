@@ -152,7 +152,7 @@ function App() {
         <div className="nav-label">SECURITY</div>
 
         <button className="nav" onClick={() =>
-          notify('Защищённое хранилище ещё не подключено')}>
+          window.open('https://passwords.sniper541.com', '_blank', 'noopener,noreferrer')}>
           <ShieldCheck size={19} /> Хранилище
         </button>
 
