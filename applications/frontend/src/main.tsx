@@ -163,7 +163,7 @@ function App() {
             Сменить тему
           </button>
           <button className="nav" onClick={() =>
-            auth.logout({ redirectUri: location.origin })}>
+            signOut()}>
             <LogOut size={19}/> Выйти
           </button>
         </div>
@@ -294,11 +294,73 @@ const root = createRoot(document.getElementById('root')!)
 
 root.render(<div className="loading">SNIPER HUB · Подключение...</div>)
 
-auth.init({
-  onLoad: 'login-required',
-  pkceMethod: 'S256',
-  checkLoginIframe: false
-}).then(() => root.render(<App/>))
-  .catch(() => root.render(
-    <div className="loading">Ошибка подключения к Keycloak</div>
-  ))
+async function signOut() {
+  if (auth.authenticated) return auth.logout({ redirectUri: location.origin })
+  const result = await fetch('/api/auth/logout', { method: 'POST' })
+  if (result.ok) location.replace('/')
+  else window.alert('Не удалось завершить сеанс. Повторите выход.')
+}
+
+function Login({ enroll = false }: { enroll?: boolean }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    const data = new FormData(event.currentTarget)
+    setBusy(true)
+    setError('')
+    try {
+      const response = await fetch(enroll ? '/api/auth/enroll' : '/api/auth/login', {
+        method: 'POST',
+        redirect: 'error',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(enroll ? { Authorization: `Bearer ${auth.idToken}` } : {})
+        },
+        body: JSON.stringify({ username: data.get('username'), password: data.get('password') })
+      })
+      if (response.ok) return location.replace('/')
+      setError(enroll ? 'Проверьте, что вход свежий и профиль ещё не подключён.' :
+        'Вход не выполнен. Проверьте данные и повторите позже.')
+    } catch {
+      setError('Не удалось подключиться к серверу.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <main className="loading">
+    <form className="hub-login" onSubmit={submit}>
+      <h1>{enroll ? 'Подключить локальный вход' : 'Вход в Sniper Hub'}</h1>
+      <label>Логин<input required name="username" minLength={3} maxLength={80} autoComplete="username"/></label>
+      <label>{enroll ? 'Новый пароль от 14 символов' : 'Пароль'}
+        <input required name="password" type="password" minLength={14} maxLength={256}
+          autoComplete={enroll ? 'new-password' : 'current-password'}/>
+      </label>
+      {error && <p role="alert">{error}</p>}
+      <button className="primary" disabled={busy}>{enroll ? 'Сохранить и войти' : 'Войти'}</button>
+      {enroll ? <a href="/">Назад</a> : <>
+        <a href="/?connect">Подключить вход для существующего профиля</a>
+        <a href="/?legacy">Прежний вход</a>
+      </>}
+    </form>
+  </main>
+}
+
+async function start() {
+  const query = new URLSearchParams(location.search)
+  if (query.has('connect') || query.has('legacy')) {
+    const connect = query.has('connect')
+    const loggedIn = await auth.init({ pkceMethod: 'S256', checkLoginIframe: false })
+    if (!loggedIn) {
+      await auth.login({ redirectUri: location.origin + (connect ? '/?connect' : '/?legacy'),
+        ...(connect ? { prompt: 'login' as const, maxAge: 0 } : {}) })
+      return
+    }
+    root.render(connect ? <Login enroll/> : <App/>)
+    return
+  }
+  const response = await fetch('/api/auth/session', { cache: 'no-store' })
+  root.render(response.status === 204 ? <App/> : <Login/>)
+}
+start().catch(() => root.render(<div className="loading">Не удалось проверить вход. Обновите страницу.</div>))

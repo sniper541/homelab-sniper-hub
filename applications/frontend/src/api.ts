@@ -24,17 +24,18 @@ export async function api<T>(
   method = 'GET',
   body?: unknown
 ): Promise<T> {
-  await auth.updateToken(30)
+  if (auth.authenticated) await auth.updateToken(30)
 
   const response = await fetch('/api' + path, {
     method,
     headers: {
-      Authorization: `Bearer ${auth.token}`,
+      ...(auth.authenticated ? { Authorization: `Bearer ${auth.token}` } : {}),
       'Content-Type': 'application/json'
     },
     body: body === undefined ? undefined : JSON.stringify(body)
   })
 
+  if (response.status === 401) location.replace('/')
   if (!response.ok) {
     throw new Error(`Ошибка API: ${response.status}`)
   }

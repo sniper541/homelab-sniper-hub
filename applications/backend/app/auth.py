@@ -14,7 +14,7 @@ def jwks_client():
         timeout=5,
     )
 
-def current_user(
+def legacy_claims(
     credentials: HTTPAuthorizationCredentials = Depends(security)
 ):
     if not settings.oidc_issuer:
@@ -36,7 +36,7 @@ def current_user(
             options={"require": ["exp", "sub", "iss", "aud"]},
         )
 
-        return payload["sub"]
+        return payload
 
     except jwt.PyJWTError:
         raise HTTPException(401, "Invalid access token")

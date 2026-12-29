@@ -165,3 +165,18 @@ p, small { color: var(--muted); }
   h1 { font-size: 28px; }
   .cards { grid-template-columns: 1fr; }
 }
+
+.hub-login {
+  display: grid;
+  gap: 20px;
+  width: min(420px, 92vw);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: clamp(20px, 5vw, 36px);
+  border-radius: 18px;
+  color: var(--text);
+}
+.hub-login h1 { font-size: 24px; margin: 0; }
+.hub-login label { display: grid; gap: 8px; }
+.hub-login a { color: var(--accent); font-size: 14px; }
+.hub-login button { justify-content: center; }

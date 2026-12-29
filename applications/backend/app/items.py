@@ -5,7 +5,18 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Item
 from app.schemas import ItemCreate, ItemResponse, ItemKind
-from app.auth import current_user
+from fastapi import Request
+from app.auth import legacy_claims, security
+from app.local_auth import local_user
+
+
+def current_user(request: Request, credentials=Depends(security), db: Session = Depends(get_db)):
+    if "authorization" in request.headers:
+        claims = legacy_claims(credentials)
+        if claims.get("typ") != "Bearer":
+            raise HTTPException(401, "Access token required")
+        return claims["sub"]
+    return local_user(request, db)
 
 router = APIRouter(prefix="/api/items", tags=["items"])
 
