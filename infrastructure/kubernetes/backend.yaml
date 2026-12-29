@@ -38,17 +38,13 @@ spec:
           type: RuntimeDefault
       containers:
         - name: backend
-          image: ghcr.io/sniper541/sniper-hub-backend:96a50e628ea2efe72ea39aa3220477d95be89f8b
+          image: ghcr.io/sniper541/sniper-hub-backend:e1ffba9c50c4b0a68f483b9121711a1c7e7eeda0
           imagePullPolicy: Always
           ports:
             - containerPort: 8000
           env:
             - name: DATABASE_URL
               value: sqlite:////data/hub.db
-            - name: OIDC_ISSUER
-              value: https://auth.sniper541.com/realms/sniper-hub
-            - name: OIDC_AUDIENCE
-              value: sniper-hub
           volumeMounts:
             - name: data
               mountPath: /data
