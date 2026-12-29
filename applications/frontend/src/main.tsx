@@ -150,6 +150,9 @@ function App() {
         ))}
 
         <div className="nav-label">SECURITY</div>
+        {auth.authenticated && <a className="nav" href="/?connect">
+          <ShieldCheck size={19} /> Подключить локальный вход
+        </a>}
 
         <button className="nav" onClick={() =>
           window.open('https://passwords.sniper541.com', '_blank', 'noopener,noreferrer')}>
@@ -353,6 +356,7 @@ async function start() {
     const connect = query.has('connect')
     const loggedIn = await auth.init({ pkceMethod: 'S256', checkLoginIframe: false })
     if (!loggedIn) {
+      if (location.hash.includes("error=")) throw new Error("Login cancelled")
       await auth.login({ redirectUri: location.origin + (connect ? '/?connect' : '/?legacy'),
         ...(connect ? { prompt: 'login' as const, maxAge: 0 } : {}) })
       return
