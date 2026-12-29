@@ -16,7 +16,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: frontend
-          image: ghcr.io/sniper541/sniper-hub-frontend:latest
+          image: ghcr.io/sniper541/sniper-hub-frontend:96a50e628ea2efe72ea39aa3220477d95be89f8b
           imagePullPolicy: Always
           ports:
             - containerPort: 8080

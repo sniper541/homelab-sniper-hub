@@ -38,7 +38,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: backend
-          image: ghcr.io/sniper541/sniper-hub-backend:latest
+          image: ghcr.io/sniper541/sniper-hub-backend:96a50e628ea2efe72ea39aa3220477d95be89f8b
           imagePullPolicy: Always
           ports:
             - containerPort: 8000
