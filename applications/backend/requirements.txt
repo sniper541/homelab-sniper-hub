@@ -3,7 +3,6 @@ uvicorn[standard]
 sqlalchemy
 pydantic-settings
 psycopg2-binary
-PyJWT[crypto]
 httpx
 alembic
 argon2-cffi==25.1.0

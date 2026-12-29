@@ -7,7 +7,7 @@ import {
   Plus, Moon, Sun, Copy, Trash2, Pencil,
   LogOut, Menu, X, ExternalLink, Crosshair
 } from 'lucide-react'
-import { auth, api, Item, Kind } from './api'
+import { api, Item, Kind } from './api'
 import './style.css'
 
 const sections = [
@@ -150,9 +150,6 @@ function App() {
         ))}
 
         <div className="nav-label">SECURITY</div>
-        {auth.authenticated && <a className="nav" href="/?connect">
-          <ShieldCheck size={19} /> Подключить локальный вход
-        </a>}
 
         <button className="nav" onClick={() =>
           window.open('https://passwords.sniper541.com', '_blank', 'noopener,noreferrer')}>
@@ -298,13 +295,12 @@ const root = createRoot(document.getElementById('root')!)
 root.render(<div className="loading">SNIPER HUB · Подключение...</div>)
 
 async function signOut() {
-  if (auth.authenticated) return auth.logout({ redirectUri: location.origin })
   const result = await fetch('/api/auth/logout', { method: 'POST' })
   if (result.ok) location.replace('/')
   else window.alert('Не удалось завершить сеанс. Повторите выход.')
 }
 
-function Login({ enroll = false }: { enroll?: boolean }) {
+function Login() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -314,17 +310,16 @@ function Login({ enroll = false }: { enroll?: boolean }) {
     setBusy(true)
     setError('')
     try {
-      const response = await fetch(enroll ? '/api/auth/enroll' : '/api/auth/login', {
+      const response = await fetch('/api/auth/login', {
         method: 'POST',
         redirect: 'error',
         headers: {
           'Content-Type': 'application/json',
-          ...(enroll ? { Authorization: `Bearer ${auth.idToken}` } : {})
         },
         body: JSON.stringify({ username: data.get('username'), password: data.get('password') })
       })
       if (response.ok) return location.replace('/')
-      setError(enroll ? 'Проверьте, что вход свежий и профиль ещё не подключён.' :
+      setError(
         'Вход не выполнен. Проверьте данные и повторите позже.')
     } catch {
       setError('Не удалось подключиться к серверу.')
@@ -334,36 +329,19 @@ function Login({ enroll = false }: { enroll?: boolean }) {
   }
   return <main className="loading">
     <form className="hub-login" onSubmit={submit}>
-      <h1>{enroll ? 'Подключить локальный вход' : 'Вход в Sniper Hub'}</h1>
+      <h1>Вход в Sniper Hub</h1>
       <label>Логин<input required name="username" minLength={3} maxLength={80} autoComplete="username"/></label>
-      <label>{enroll ? 'Новый пароль от 14 символов' : 'Пароль'}
+      <label>Пароль
         <input required name="password" type="password" minLength={14} maxLength={256}
-          autoComplete={enroll ? 'new-password' : 'current-password'}/>
+          autoComplete="current-password"/>
       </label>
       {error && <p role="alert">{error}</p>}
-      <button className="primary" disabled={busy}>{enroll ? 'Сохранить и войти' : 'Войти'}</button>
-      {enroll ? <a href="/">Назад</a> : <>
-        <a href="/?connect">Подключить вход для существующего профиля</a>
-        <a href="/?legacy">Прежний вход</a>
-      </>}
+      <button className="primary" disabled={busy}>Войти</button>
     </form>
   </main>
 }
 
 async function start() {
-  const query = new URLSearchParams(location.search)
-  if (query.has('connect') || query.has('legacy')) {
-    const connect = query.has('connect')
-    const loggedIn = await auth.init({ pkceMethod: 'S256', checkLoginIframe: false })
-    if (!loggedIn) {
-      if (location.hash.includes("error=")) throw new Error("Login cancelled")
-      await auth.login({ redirectUri: location.origin + (connect ? '/?connect' : '/?legacy'),
-        ...(connect ? { prompt: 'login' as const, maxAge: 0 } : {}) })
-      return
-    }
-    root.render(connect ? <Login enroll/> : <App/>)
-    return
-  }
   const response = await fetch('/api/auth/session', { cache: 'no-store' })
   root.render(response.status === 204 ? <App/> : <Login/>)
 }

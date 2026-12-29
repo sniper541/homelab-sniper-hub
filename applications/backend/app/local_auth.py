@@ -1,4 +1,4 @@
-"""Private Hub accounts. Registration requires a fresh login by the existing owner."""
+"""Private Hub accounts. Registration is closed."""
 from hashlib import sha256
 from secrets import token_urlsafe
 from threading import Lock
@@ -9,12 +9,9 @@ from argon2.exceptions import VerificationError
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, SecretStr
 from sqlalchemy import delete, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, mapped_column, Session
 
 from app.database import Base, get_db
-from app.models import Item
-from app.auth import legacy_claims
 
 COOKIE = "__Host-hub"
 LIFETIME = 8 * 3600
@@ -73,30 +70,6 @@ def issue(db, subject, request, response):
     db.commit()
     response.headers["Cache-Control"] = "no-store"
     response.set_cookie(COOKIE, token, max_age=LIFETIME, secure=True, httponly=True, samesite="strict")
-
-
-@router.post("/enroll", status_code=204, dependencies=[Depends(origin)])
-def enroll(body: Credentials, request: Request, response: Response,
-           claims=Depends(legacy_claims), db: Session = Depends(get_db)):
-    issued = claims.get("auth_time")
-    subject = claims["sub"]
-    if (claims.get("typ") != "ID" or claims.get("azp") != "sniper-hub" or "act" in claims or type(issued) is not int
-            or not 0 <= time() - issued <= 300
-            or not db.scalar(select(Item.id).where(Item.owner_id == subject).limit(1))):
-        raise HTTPException(403, "Fresh owner login required")
-    username = body.username.strip().casefold()
-    password = body.password.get_secret_value()
-    if not 3 <= len(username) <= 80 or not 14 <= len(password) <= 256:
-        raise HTTPException(400, "Invalid account details")
-    with login_lock:
-        if db.get(Account, subject):
-            raise HTTPException(409, "Already enrolled")
-        db.add(Account(subject=subject, username=username, password_hash=hasher.hash(password)))
-        try:
-            issue(db, subject, request, response)
-        except IntegrityError:
-            db.rollback()
-            raise HTTPException(409, "Account already enrolled") from None
 
 
 @router.post("/login", status_code=204, dependencies=[Depends(origin)])
